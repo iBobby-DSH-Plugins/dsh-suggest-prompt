@@ -34,7 +34,7 @@ export const SUGGEST_GENERATE_ROUTE_PATH = '/api/suggest-prompt/generate'
 export type SuggestPromptGenerateStatus = 'generated' | 'empty' | 'busy' | 'no-context' | 'error'
 
 export interface SuggestPromptGenerateResponse {
-  readonly suggestion: import('./types.ts').SuggestPromptSuggestion | null
+  readonly suggestion: import('./types.js').SuggestPromptSuggestion | null
   readonly status: SuggestPromptGenerateStatus
 }
 

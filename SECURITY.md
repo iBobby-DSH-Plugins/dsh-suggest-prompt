@@ -31,9 +31,9 @@ Two areas are especially relevant:
 
 - **Credential handling.** Suggestions are generated through an auxiliary model
   call. The transcript is redacted (`redactSecrets` in `src/sanitize.ts`) before
-  it is sent, and the exact model-visible payload is recorded in the session log
-  as a `suggest-prompt/request` event. A case where a secret reaches the model or
-  the log *unredacted* is a security bug.
+  it is sent. This is a best-effort filter. The plugin keeps suggestions in its
+  own storage domain and never appends the payload to the session log. Report
+  disclosure of secrets to the model, storage, or logs.
 - **Session-log content.** The suggestion prompt is derived from conversation
   content. A path that leaks content into a place it should not appear — another
   session, the client wire payload, or a log line — is in scope.

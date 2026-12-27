@@ -6,7 +6,7 @@
  * that are enforced in the *browser*, not at build time: the bundle must register
  * a factory under the plugin id, request only modules the shell seeds, and export
  * the face the kernel activates. A mistake in any of those fails at page load for
- * the user and nowhere in `pnpm typecheck` / `pnpm test` / `pnpm build`, so this
+ * the user and nowhere in `pnpm typecheck` / `pnpm test` / `pnpm build:runtime`, so this
  * script closes that gap by executing the real artifact through a stand-in module
  * loader.
  *
@@ -46,7 +46,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const packageRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
+const packageRoot = process.argv[2] ?? join(dirname(fileURLToPath(import.meta.url)), '..')
 const manifestPath = join(packageRoot, 'package.json')
 
 /** Failures collected so one run reports every problem, not just the first. */
@@ -105,7 +105,7 @@ const clientRel = typeof clientExport === 'string' ? clientExport : clientExport
 check('exports["./client"] resolves to a path', typeof clientRel === 'string', String(clientRel))
 
 const bundlePath = clientRel === undefined ? undefined : join(packageRoot, clientRel)
-check('built client bundle exists (run `pnpm build`)', bundlePath !== undefined && existsSync(bundlePath), clientRel)
+check('built client bundle exists (run `pnpm build:runtime`)', bundlePath !== undefined && existsSync(bundlePath), clientRel)
 
 if (failures.length > 0) {
   report()

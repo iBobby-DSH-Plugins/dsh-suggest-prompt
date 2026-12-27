@@ -31,8 +31,8 @@ import { z } from 'zod'
 import { defineDomain, domainTable } from '@deepseek-ai/dsh-storage-domain'
 import type { Domain } from '@deepseek-ai/dsh-storage-domain'
 import type { SessionId } from '@deepseek-ai/dsh-session'
-import type { SuggestPromptStorageRecord } from './domain.ts'
-import type { SuggestPromptSuggestion } from './types.ts'
+import type { SuggestPromptStorageRecord } from './domain.js'
+import type { SuggestPromptSuggestion } from './types.js'
 
 /** The stored-record name; also the domain's identity on the medium. */
 export const SUGGEST_DOMAIN_NAME = 'suggest_prompt'

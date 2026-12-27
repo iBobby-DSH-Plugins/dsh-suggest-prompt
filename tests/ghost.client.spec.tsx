@@ -15,7 +15,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, render, waitFor } from '@testing-library/react'
-import type { ConversationSnapshot, SessionId } from '@deepseek-ai/dsh-client-runtime/client'
+import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { GhostSuggestion } from '../src/browser/GhostSuggestion.tsx'
 import type { GhostSuggestionProps } from '../src/browser/GhostSuggestion.tsx'
 import { POLL_INTERVAL_MS } from '../src/browser/suggestion-source.ts'
@@ -80,7 +80,7 @@ function kit(over: {
   const net = fakeFetch(over.answer ?? { value: over.suggestion ?? null })
   const props = {
     sessionId: SID,
-    useSession: (selector: (s: ConversationSnapshot) => unknown) => selector(session as ConversationSnapshot),
+    useSession: (selector: (s: typeof session) => unknown) => selector(session),
     useInput: (selector: (s: { draft: string }) => unknown) => selector({ draft: over.draft ?? '' }),
     inputActions: { setDraft },
   } as unknown as GhostSuggestionProps

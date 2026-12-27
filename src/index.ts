@@ -10,7 +10,7 @@
  * whole log on the next cold read and the session could not be reopened
  * (issue #4). A suggestion is plugin-owned derived state, so it is persisted in
  * this plugin's own storage domain and served to the browser over a
- * plugin-owned `connection.rpc` channel. With zero session-log writes, issue #4
+ * plugin-owned `connection.fetch` route. With zero session-log writes, issue #4
  * cannot recur by construction.
  *
  * The plugin is scoped to the projection registry, whose host-only transcript
@@ -31,32 +31,25 @@ import type {} from '@deepseek-ai/dsh-storage-domain'
 // Type-only: resolves ctx.connection for the browser RPC channel.
 import type {} from '@deepseek-ai/dsh-client-connection'
 import { MAX_TIMER_DELAY_MS } from '@deepseek-ai/dsh-timeout'
-import { generateSuggestion, resolveSuggestPromptConfig } from './generate.ts'
+import { generateSuggestion, resolveSuggestPromptConfig } from './generate.js'
 import {
   clearSuggestion,
   readSuggestion,
   SUGGEST_DOMAIN_NAME,
   suggestPromptDomainSpec,
   writeSuggestion,
-} from './records.ts'
-import type { SuggestPromptDomain } from './records.ts'
-import type { SuggestPromptStorageRecord } from './domain.ts'
-import { applyTranscriptProjection, EMPTY_TRANSCRIPT_STATE } from './transcript.ts'
-import { SUGGEST_GENERATE_ROUTE_PATH, SUGGEST_ROUTE_METHOD, SUGGEST_ROUTE_PATH } from './rpc-contract.ts'
-import type { SuggestPromptGenerateStatus } from './rpc-contract.ts'
-import type { SuggestPromptSuggestion, SuggestPromptTranscriptState } from './types.ts'
+} from './records.js'
+import type { SuggestPromptDomain } from './records.js'
+import type { SuggestPromptStorageRecord } from './domain.js'
+import { applyTranscriptProjection, EMPTY_TRANSCRIPT_STATE } from './transcript.js'
+import { SUGGEST_GENERATE_ROUTE_PATH, SUGGEST_ROUTE_METHOD, SUGGEST_ROUTE_PATH } from './rpc-contract.js'
+import type { SuggestPromptGenerateStatus } from './rpc-contract.js'
+import type { SuggestPromptSuggestion, SuggestPromptTranscriptState } from './types.js'
 
-// The pure payload outlet (./types.ts, ONE home of the `suggestPrompt`
-// projection-key declaration) re-exported onto the package root keeps the
-// module edge in the emitted index.d.ts, so aggregate programs consuming the
-// declarations still receive the SessionProjectionMap merge.
-export type * from './types.ts'
-export type * from './domain.ts'
+export type * from './types.js'
+export type * from './domain.js'
 
-/**
- * The browser-facing RPC channel this plugin owns. Absolute by contract
- * (`/^\/[A-Za-z0-9._~-]+$/`), and never the reserved `/api`.
- */
+/** POST routes under the host's shared /api gateway. */
 export { SUGGEST_GENERATE_ROUTE_PATH, SUGGEST_ROUTE_METHOD, SUGGEST_ROUTE_PATH }
 
 interface SuggestPromptLifecycle {
@@ -66,6 +59,7 @@ interface SuggestPromptLifecycle {
 }
 declare module '@deepseek-ai/dsh-session-projection/types' {
   interface SessionProjectionStateMap {
+    suggestPromptTranscript: SuggestPromptTranscriptState
     suggestPromptLifecycle: SuggestPromptLifecycle
   }
 }

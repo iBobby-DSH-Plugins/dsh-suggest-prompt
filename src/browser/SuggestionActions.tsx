@@ -2,9 +2,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
-import type {} from './action-locales.ts'
-import type { SuggestionActionKey } from './action-locales.ts'
-import { requestSuggestion, useSuggestionSource } from './suggestion-source.ts'
+import type {} from './action-locales.js'
+import type { SuggestionActionKey } from './action-locales.js'
+import { requestSuggestion, useSuggestionSource } from './suggestion-source.js'
 
 export type SuggestionActionsProps = PropsRuntime<'conversation.input.right'> & PropsLocale<'suggest-prompt.actions'>
 const CSS = `

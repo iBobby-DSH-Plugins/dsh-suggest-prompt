@@ -1,10 +1,10 @@
 /**
  * Suggested-next-prompt surface plugin, browser half: a conversation.input.overlay
  * bridge entry that renders the host's STORED suggestion as light placeholder
- * text INSIDE the composer textarea, plus the plugin's configuration card on the
+ * text inside the composer, plus the plugin's configuration card on the
  * WebUI **Plugins** page (provider/model for the suggestion route).
  *
- * The value arrives over this plugin's own `connection.rpc` channel — the host
+ * The value arrives over this plugin's own `connection.fetch` route — the host
  * stores each suggestion in its own storage domain and serves it there. It is
  * deliberately NOT a session projection: a projection advances only on a
  * committed session event, and writing a plugin-private event type is what made
@@ -15,8 +15,6 @@
  * slot's `inject` callback resolves the face the entry needs, and the standard
  * session props (`useSession`, `useInput`, `inputActions`, `sessionId`) arrive
  * on the component rather than through a package-level client runtime module.
- * The RPC face is package state, not session kit, so it is resolved once here
- * and passed down as the `face` prop.
  */
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
 // Type-only: declares the two Plugins-page seats this plugin registers into
@@ -25,33 +23,31 @@ import type { Context as ClientContext } from '@deepseek-ai/cordis'
 // depending on it — see the file for why.
 import type {} from './plugins-page-slots.d.ts'
 // Type-only: pulls the ui-conversation SlotMap merge (the input.overlay entry).
-import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
+export type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
+export type {} from '@deepseek-ai/dsh-client-ui-session/client'
 // Type-only: the ctx.configForms service merge, plus the ctx.slots merge the
 // renderer supplies.
-import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
-import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
+export type {} from '@deepseek-ai/dsh-client-ui-settings/client'
+export type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 // Type-only: the ctx.locale Context merge.
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-client-connection'
-import { GhostSuggestion } from './GhostSuggestion.tsx'
-import { SuggestionActions } from './SuggestionActions.tsx'
-import { ACTIONS_NS, actionEn, actionZh } from './action-locales.ts'
-import type { GhostSuggestionProps } from './GhostSuggestion.tsx'
-import { SettingsCard } from './SettingsCard.tsx'
-import { SuggestPromptCardController, SUGGEST_PROMPT_NS } from './settings-controller.ts'
+import { GhostSuggestion } from './GhostSuggestion.js'
+import { SuggestionActions } from './SuggestionActions.js'
+import { ACTIONS_NS, actionEn, actionZh } from './action-locales.js'
+import type { GhostSuggestionProps } from './GhostSuggestion.js'
+import { SettingsCard } from './SettingsCard.js'
+import { SuggestPromptCardController, SUGGEST_PROMPT_NS } from './settings-controller.js'
 import type {
   DeepSeekCatalog, PiAiProviderCatalog, SuggestPromptSettings,
-} from './settings-controller.ts'
-import { en, zh } from './settings-locales.ts'
+} from './settings-controller.js'
+import { en, zh } from './settings-locales.js'
 
-// Re-export the shared pure types so the package's `./client` outlet keeps
-// exposing the `suggestPrompt` projection declaration to client consumers
-// (single-package: browser code lives in-package and reaches types directly).
-export type * from '../types.ts'
+export type * from '../types.js'
 
-export { GhostSuggestion } from './GhostSuggestion.tsx'
-export { SettingsCard } from './SettingsCard.tsx'
-export { SUGGEST_PROMPT_NS } from './settings-controller.ts'
+export { GhostSuggestion } from './GhostSuggestion.js'
+export { SettingsCard } from './SettingsCard.js'
+export { SUGGEST_PROMPT_NS } from './settings-controller.js'
 
 /** Locale namespace of the settings card copy. */
 const NS = 'suggest-prompt.settings'

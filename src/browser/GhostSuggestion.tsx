@@ -1,6 +1,6 @@
 /**
  * Suggested-next-prompt ghost text: reads the host's STORED suggestion over the
- * plugin's own `connection.rpc` channel and, when the session is idle with an
+ * plugin's own `connection.fetch` route and, when the session is idle with an
  * empty draft, renders it as light placeholder text INSIDE the composer
  * (overlay slot, `pointer-events: none`, so it never blocks input). Pressing the
  * configured shortcut (default `Tab`) while focus sits in the composer fills the
@@ -21,12 +21,12 @@ import {
   useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties,
 } from 'react'
 import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
-import type { SuggestPromptSuggestion } from '../types.ts'
-import { parseAcceptKey } from './accept-key.ts'
-import type { AcceptKeyMatcher } from './accept-key.ts'
-import { findComposerCard, measureGhostBox, sameGhostBox } from './ghost-geometry.ts'
-import type { GhostBox } from './ghost-geometry.ts'
-import { useStoredSuggestion } from './suggestion-source.ts'
+import type { SuggestPromptSuggestion } from '../types.js'
+import { parseAcceptKey } from './accept-key.js'
+import type { AcceptKeyMatcher } from './accept-key.js'
+import { findComposerCard, measureGhostBox, sameGhostBox } from './ghost-geometry.js'
+import type { GhostBox } from './ghost-geometry.js'
+import { useStoredSuggestion } from './suggestion-source.js'
 
 /** Full props of the overlay ghost: session standard kit (session scope). */
 export type GhostSuggestionProps = PropsRuntime<'conversation.input.overlay'>

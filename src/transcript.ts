@@ -25,8 +25,8 @@ import type { SessionEvent } from '@deepseek-ai/dsh-session'
 // takes the whole plugin row (and its browser half) down.
 import { deriveEventMessage } from '@deepseek-ai/dsh-session'
 import type { Message } from '@deepseek-ai/dsh-llm'
-import type { SuggestPromptTranscriptEntry, SuggestPromptTranscriptState } from './types.ts'
-import { redactSecrets } from './sanitize.ts'
+import type { SuggestPromptTranscriptEntry, SuggestPromptTranscriptState } from './types.js'
+import { redactSecrets } from './sanitize.js'
 
 /**
  * Retained-turn window for the fold. The transcript builder only ever reads

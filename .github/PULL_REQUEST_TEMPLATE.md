@@ -10,7 +10,7 @@
 ## Tests
 
 <!-- How was this verified? Run the relevant unit tests and typecheck:
-     pnpm test && pnpm typecheck && pnpm build -->
+     pnpm check -->
 
 ## Breaking changes
 

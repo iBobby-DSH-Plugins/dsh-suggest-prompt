@@ -3,8 +3,8 @@
 # The `@deepseek-ai/*` packages are the DeepSeek Harness internals this plugin is
 # built against, and the harness changes its contracts between releases. A bump
 # there is therefore a CODE change, not a routine chore: the adaptation steps are
-# documented in AGENTS.md ("Version-critical contracts"), and the affected
-# `pnpm.overrides` pin, docs, tests, and e2e assertions must move together.
+# documented in CONTRIBUTING.md ("Version-coupled code"), and the affected
+# dependency pins, docs, tests, and e2e assertions must move together.
 #
 # Dependabot is deliberately NOT pointed at the harness packages. They are pinned
 # exactly (see `.npmrc` / package.json) and upgraded by hand as a deliberate
@@ -47,7 +47,7 @@ updates:
       # pnpm install a second copy, and the two `ZodType` types are nominally
       # distinct — typecheck then fails at every schema boundary (dependabot PR
       # #21 did exactly that). Bump it by hand together with the harness; see
-      # AGENTS.md "Version-critical contracts".
+      # CONTRIBUTING.md "Version-coupled code".
       - dependency-name: 'zod'
     groups:
       dev-tooling:

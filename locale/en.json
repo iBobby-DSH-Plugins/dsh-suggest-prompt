@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Prompt Suggestions",
+    "description": "Suggest a follow-up after each turn. Press Tab to place the suggestion in an editable draft."
+  }
+}

@@ -26,8 +26,8 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
-import type { SuggestPromptSuggestion } from '../types.ts'
-import { SUGGEST_GENERATE_ROUTE_PATH, SUGGEST_ROUTE_METHOD, SUGGEST_ROUTE_PATH } from '../rpc-contract.ts'
+import type { SuggestPromptSuggestion } from '../types.js'
+import { SUGGEST_GENERATE_ROUTE_PATH, SUGGEST_ROUTE_METHOD, SUGGEST_ROUTE_PATH } from '../rpc-contract.js'
 
 /**
  * Poll interval for the stored suggestion, in milliseconds.

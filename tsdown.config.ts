@@ -1,10 +1,11 @@
+import { promptDefines } from './scripts/prompt-markdown.mjs'
 import type { UserConfig } from 'tsdown'
 
 /**
  * Single-package bundle: the host plugin ESM entries plus the browser plugin
  * closure bundle for the DeepSeek Harness web client.
  *
- * - `tsc` emits declarations (and the host runtime JS) to `lib/types/`.
+ * - `tsc` emits declarations only to `lib/types/`.
  * - The host pass bundles the runtime entry to `lib/index.js`;
  *   declared dependencies and peers stay external so the running harness
  *   resolves them from its own install.
@@ -18,6 +19,7 @@ const HOST_EXTERNALS: readonly string[] = [
   '@deepseek-ai/schemastery',
   '@deepseek-ai/dsh-session',
   '@deepseek-ai/dsh-session-projection',
+  '@deepseek-ai/dsh-storage-domain',
   '@deepseek-ai/dsh-timeout',
   '@deepseek-ai/dsh-llm',
   '@deepseek-ai/dsh-util-values',
@@ -63,17 +65,20 @@ const CLIENT_EXTERNALS: readonly string[] = [
 
 const host: UserConfig = {
   name: '@studyzy/dsh-suggest-prompt',
-  entry: ['lib/types/index.js'],
+  entry: { index: 'src/index.ts', 'types/types': 'src/types.ts' },
+  sourcemap: true,
+  define: promptDefines(),
   outDir: 'lib',
   format: 'esm',
   platform: 'node',
-  target: 'es2024',
+  tsconfig: 'tsconfig.host.json',
+  target: 'node24',
   fixedExtension: false,
   dts: false,
   clean: false,
   // Declared dependencies and peers stay external so the running harness
   // resolves them from its own install (one instance of each service).
-  external: [...HOST_EXTERNALS],
+  deps: { neverBundle: [...HOST_EXTERNALS] },
 }
 
 const client: UserConfig = {
@@ -82,16 +87,20 @@ const client: UserConfig = {
   outDir: 'lib',
   format: 'cjs',
   platform: 'browser',
-  target: 'es2024',
+  inputOptions: { platform: 'browser' },
+  tsconfig: 'tsconfig.client.json',
+  target: 'es2022',
   dts: false,
   sourcemap: true,
   clean: false,
-  external: [...CLIENT_EXTERNALS],
-  noExternal: (id: string) => (CLIENT_EXTERNALS.includes(id) ? undefined : true),
+  deps: {
+    neverBundle: [...CLIENT_EXTERNALS],
+    alwaysBundle: (id) => !CLIENT_EXTERNALS.includes(id),
+  },
   // Substitutes the Node idiom `process.env.NODE_ENV` that inlined deps
   // (react/jsx-runtime guards) reference; the browser has no `process`.
   define: {
-    'process.env.NODE_ENV': JSON.stringify(process.env.NODE_ENV ?? 'production'),
+    'process.env.NODE_ENV': JSON.stringify('production'),
   },
   outputOptions: {
     entryFileNames: 'client.js',

@@ -18,10 +18,10 @@ import type { FinishReason, GenerateOptions, Message } from '@deepseek-ai/dsh-ll
 import type { Session } from '@deepseek-ai/dsh-session'
 import { deepFreeze } from '@deepseek-ai/dsh-util-values'
 import { deadline, MAX_TIMER_DELAY_MS } from '@deepseek-ai/dsh-timeout'
-import type { SuggestPromptStorageRecord } from './domain.ts'
-import { cleanSuggestion, hasCJK, sanitizeSuggestion, shouldFilterSuggestion } from './sanitize.ts'
-import type { SuggestPromptTranscriptState } from './types.ts'
-import type { Config } from './index.ts'
+import type { SuggestPromptStorageRecord } from './domain.js'
+import { cleanSuggestion, hasCJK, sanitizeSuggestion, shouldFilterSuggestion } from './sanitize.js'
+import type { SuggestPromptTranscriptState } from './types.js'
+import type { Config } from './index.js'
 
 /** Capability-owned timeout reason code for auxiliary suggestion requests. */
 export const SUGGEST_PROMPT_TIMEOUT_CODE = 'SUGGEST_PROMPT_TIMEOUT'
@@ -151,6 +151,9 @@ export function resolveSuggestPromptConfig(config: Config): ResolvedSuggestPromp
   return deepFreeze(Object.assign({}, value))
 }
 
+declare const __PROMPT_SUGGEST_EN__: string
+declare const __PROMPT_SUGGEST_ZH__: string
+
 /**
  * Stable instruction for the suggestion extraction call. The model is bound to
  * predicting the user's next prompt in the user's own voice, forbidden from
@@ -160,94 +163,8 @@ export function resolveSuggestPromptConfig(config: Config): ResolvedSuggestPromp
  * @param language - reply language ("简体中文" for CJK conversations, else "English").
  */
 export function systemPrompt(maxSuggestionChars: number, language: string): string {
-  if (language === '简体中文') return chineseSystemPrompt(maxSuggestionChars)
-  return [
-    'You are a prompt suggestion generator. Your ONLY purpose is to predict the user\'s next prompt in a coding-assistant chat — never to generate content.',
-    '',
-    'Your job:',
-    '1. Read the user\'s most recent message and the assistant\'s final answer.',
-    '2. Predict what the USER would naturally type next — not what the assistant should do.',
-    '',
-    'CRITICAL CONSTRAINTS:',
-    '- You are NOT a code generator, writer, or task executor.',
-    '- You MUST respond with ONLY the suggestion text, on a single line.',
-    '- NEVER generate, implement, code, or produce any content.',
-    '- NEVER provide explanations, reasoning, or extra text.',
-    '- NEVER use quotes, labels, Markdown, XML, or formatting.',
-    '- Be specific when you can — name files, functions, or actions.',
-    '- If the next step is not obvious, reply with nothing at all.',
-    '',
-    'THE TEST: would the user think "I was just about to type that"?',
-    '',
-    'EXAMPLES:',
-    'User asked "fix the bug and run tests", bug is fixed -> "run the tests"',
-    'After code written -> "try it out"',
-    'Assistant offers options -> pick the one the user would choose',
-    'Assistant asks to continue -> "yes" or "go ahead"',
-    'Task complete, obvious follow-up -> "commit this" or "push it"',
-    'After an error or misunderstanding -> reply with nothing',
-    '',
-    'NEVER SUGGEST:',
-    '- Evaluative feedback ("looks good", "thanks")',
-    '- Questions ("what about...?")',
-    '- Assistant-voice phrasing ("Let me...", "I\'ll...", "Here\'s...")',
-    '- New ideas the user did not ask about',
-    '- Multiple sentences',
-    '',
-    'Reply with ONLY the suggestion, 3-12 words, no quotes or explanation. If the next step is not obvious, reply with nothing.',
-    '',
-    `Language: ${language}`,
-    `At most ${maxSuggestionChars} visible characters.`,
-  ].join('\n')
-}
-
-/**
- * Chinese counterpart of the system prompt. Localizing the instructions and
- * few-shot examples — not just the final `Language:` line — keeps a model from
- * following the English examples and answering an all-Chinese conversation in
- * English.
- * @param maxSuggestionChars - visible-character cap baked into the instruction.
- */
-function chineseSystemPrompt(maxSuggestionChars: number): string {
-  return [
-    '你是一个提示词建议生成器。你唯一的任务是在编程助手对话中预测用户接下来会输入的提示词——绝不生成内容。',
-    '',
-    '你的工作：',
-    '1. 阅读用户最近一条消息和助手的最终回答。',
-    '2. 预测用户接下来会自然输入什么——而不是助手应该做什么。',
-    '',
-    '关键约束：',
-    '- 你不是代码生成器、写作者或任务执行器。',
-    '- 你必须只输出建议文本，且只有一行。',
-    '- 绝不要生成、实现、编写或产出任何内容。',
-    '- 绝不要提供解释、推理或额外文字。',
-    '- 绝不要使用引号、标签、Markdown、XML 或任何格式。',
-    '- 尽量具体——点名文件、函数或操作。',
-    '- 即使上下文或回答里包含英文代码、日志、文件名，也只输出简体中文。',
-    '- 如果下一步不明显，什么都不要回复。',
-    '',
-    '检验标准：用户会不会想“我正打算输入这个”？',
-    '',
-    '示例：',
-    '用户说“修好这个 bug 并跑测试”，bug 已修复 -> “跑一下测试”',
-    '代码写完后 -> “试试看”',
-    '助手给出选项 -> 选择用户会选的那一个',
-    '助手询问是否继续 -> “好”或“继续”',
-    '任务完成，明显的下一步 -> “提交这个”或“推送”',
-    '遇到错误或误解 -> 不回复',
-    '',
-    '绝不要建议：',
-    '- 评价性反馈（“看起来不错”“谢谢”）',
-    '- 问句（“那……怎么样？”）',
-    '- 助手口吻（“让我……”“我会……”“这是……”）',
-    '- 用户没有要求的新想法',
-    '- 多句话',
-    '',
-    '只回复建议本身，3-12 个词，不要引号或解释。如果下一步不明显，什么都不回复。',
-    '',
-    '语言：简体中文',
-    `最多 ${maxSuggestionChars} 个可见字符。`,
-  ].join('\n')
+  if (language === '简体中文') return `${__PROMPT_SUGGEST_ZH__}\n最多 ${maxSuggestionChars} 个可见字符。`
+  return `${__PROMPT_SUGGEST_EN__}\n\nLanguage: ${language}\nAt most ${maxSuggestionChars} visible characters.`
 }
 
 /**

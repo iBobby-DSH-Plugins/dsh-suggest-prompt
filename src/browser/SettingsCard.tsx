@@ -25,10 +25,10 @@ import type { InjectFace, PropsLocale, ScopeStandardProps } from '@deepseek-ai/d
 // depend on (the dictionary it renders, and the ctx.slots service merge).
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 // Type-only: pulls the 'suggest-prompt.settings' LocaleNamespaceMap merge.
-import type {} from './settings-locales.ts'
-import type { SuggestPromptCardFace, SuggestPromptCardState, RouteOption, SuggestPromptEditField } from './settings-controller.ts'
-import type { SuggestPromptSettingsLocaleKey } from './settings-locales.ts'
-import { encodeKey } from './accept-key.ts'
+import type {} from './settings-locales.js'
+import type { SuggestPromptCardFace, SuggestPromptCardState, RouteOption, SuggestPromptEditField } from './settings-controller.js'
+import type { SuggestPromptSettingsLocaleKey } from './settings-locales.js'
+import { encodeKey } from './accept-key.js'
 
 /**
  * The view the Plugins page asks one configuration entry for.

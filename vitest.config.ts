@@ -1,3 +1,4 @@
+import { promptDefines } from './scripts/prompt-markdown.mjs'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
 
@@ -7,6 +8,7 @@ import { defineConfig } from 'vitest/config'
  * outlets must be listed before the bare package name (Vite prefix-matches).
  */
 export default defineConfig({
+  define: promptDefines(),
   resolve: {
     alias: [
       // `dsh >= 0.3.0` makes ui-slots an `immediately` dynamic Client package:
@@ -17,13 +19,6 @@ export default defineConfig({
       {
         find: /^@deepseek-ai\/dsh-client-ui-slots$/,
         replacement: fileURLToPath(new URL('node_modules/@deepseek-ai/dsh-client-ui-slots/src/client/index.ts', import.meta.url)),
-      },
-      // The testkit's built barrel pulls in an old `@deepseek-ai/dsh-agent`
-      // peer that still imports the removed `@deepseek-ai/dsh-llm/brand`
-      // outlet; the needed brand value now lives at the package root.
-      {
-        find: /^@deepseek-ai\/dsh-llm\/brand$/,
-        replacement: '@deepseek-ai/dsh-llm',
       },
       {
         find: '@studyzy/dsh-suggest-prompt/client',
@@ -53,12 +48,6 @@ export default defineConfig({
     css: true,
     server: {
       deps: {
-        // Inline every dependency. The testkit's built barrel reaches a mixed
-        // peer chain (an old dsh-agent via dsh-agent-loop, plus old tool and
-        // prompt packages); externalized peers are loaded by Node and fail on
-        // the removed `dsh-llm/brand` outlet, so the whole chain must go
-        // through Vite's transform + the alias above. Targeted inline patterns
-        // leave some of those peers externalized.
         inline: true,
       },
     },

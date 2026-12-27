@@ -11,7 +11,7 @@
  * The suggestion is NOT a session projection. A projection advances only on a
  * committed session event, and a plugin-private event type is what made
  * sessions unreadable on cold read (issue #4); the value travels over this
- * plugin's own `connection.rpc` channel instead (see ./records.ts).
+ * plugin's own `connection.fetch` route instead (see ./records.ts).
  *
  * @module @studyzy/dsh-suggest-prompt/types
  */
@@ -76,14 +76,4 @@ export interface SuggestPromptTranscriptState {
   readonly entries: readonly SuggestPromptTranscriptEntry[]
   /** Newest suggestion record turn, or `-1`; the dedupe cursor. */
   readonly lastSuggestedTurn: number
-}
-
-declare module '@deepseek-ai/dsh-session-projection/types' {
-  interface SessionProjectionStateMap {
-    /**
-     * Host-only transcript fold. Never client-visible: the retained text is
-     * consumed on the host to build the bounded auxiliary request.
-     */
-    suggestPromptTranscript: SuggestPromptTranscriptState
-  }
 }

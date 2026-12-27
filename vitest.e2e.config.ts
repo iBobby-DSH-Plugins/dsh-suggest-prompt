@@ -1,3 +1,4 @@
+import { promptDefines } from './scripts/prompt-markdown.mjs'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
 
@@ -11,6 +12,7 @@ import { defineConfig } from 'vitest/config'
  * load under jsdom-free E2E too.
  */
 export default defineConfig({
+  define: promptDefines(),
   resolve: {
     alias: {
       '@studyzy/dsh-suggest-prompt/client': fileURLToPath(new URL('src/browser/index.ts', import.meta.url)),

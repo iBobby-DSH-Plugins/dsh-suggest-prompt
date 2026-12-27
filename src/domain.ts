@@ -13,7 +13,7 @@
  * @module @studyzy/dsh-suggest-prompt
  */
 
-import type { SuggestPromptSuggestion } from './types.ts'
+import type { SuggestPromptSuggestion } from './types.js'
 
 /**
  * Whole-value durable record of the latest suggestion for one session. This is

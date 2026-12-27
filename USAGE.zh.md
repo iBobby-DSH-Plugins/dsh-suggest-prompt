@@ -1,45 +1,10 @@
-# dsh-suggest-prompt 使用说明
+# 建议提示词使用说明
 
-> 面向终端用户的操作指南。插件简介、技术原理与配置字段见根目录 [README.md](README.md)。
-
-## 它能做什么
-
-在 DeepSeek Harness 的 Web 界面里，当 AI 完成一轮回答后，插件会用一次**轻量的辅助模型调用**，预测你下一句最可能想说的话，并把这句话以**浅色幽灵文字**显示在输入框内部。
-
-你什么都不用打——看到幽灵文字，直接按 **Tab**，它就会变成输入框里的真实文本，你可以继续编辑或直接回车发送。
-
-效果类似 Claude Code 的"建议下一条提示词"。
-
-```
-[你] 帮我修复登录页的 bug
-[AI] （修复完成，输出改动说明）……
-[输入框] 运行测试验证一下        ← 浅色幽灵文字
-          └── 按 Tab → 变成真实输入，可编辑后发送
-```
-
-## 安装（两步）
-
-### 第 1 步：从 GitHub 把插件加入你的 dsh 部署
-
-本插件是单个 bundle 包，一行命令即可安装：
+安装和数据流向见 [README](README.md)。在 DSH Desktop 插件管理器使用本 fork 的 Git 地址，完全退出再重开。需要单独联调 Web 时，在隔离的 Web Profile 中执行以下命令，然后重启服务并刷新网页。
 
 ```sh
-# 从 GitHub 安装（推荐）
-dsh plugin --profile web add git@github.com:studyzy/dsh-suggest-prompt.git
-
-# 或 HTTPS
-dsh plugin --profile web add https://github.com/studyzy/dsh-suggest-prompt.git
+dsh plugin --profile web add https://github.com/iBobby-DSH-Plugins/dsh-suggest-prompt.git
 ```
-
-装完它自动成为 profile 的一个 bundle 层（`dsh-base` → `dsh-web-app` → `@studyzy/dsh-suggest-prompt`），浏览器端与宿主插件都会生效，**无需手动改配置文件**。
-
-> 需要 **dsh ≥ 0.4.0-alpha.1 且 < 0.5.0**（本插件 1.5.0 按 0.4.0 的会话投影、Web 客户端模块表与设置面板契约适配）。可用 `dsh --version` 查看当前版本。
-
-> 本地源码开发用 `dsh plugin --profile web add /path/to/dsh-suggest-prompt`。安装、放行 git 构建、卸载详见 [README.md](README.md) 的「安装」一节。
-
-### 第 2 步：重启 web 服务并观察
-
-重启正在运行的 `dsh web` 服务，浏览器硬刷新页面，新建或重新打开一个会话，随便问一句。AI 回答完成后，输入框内部就会出现浅色幽灵文字（首次可能需要 10–30 秒生成，因为要走一次辅助模型）。
 
 ## 日常使用
 
@@ -73,7 +38,7 @@ dsh plugin --profile web add https://github.com/studyzy/dsh-suggest-prompt.git
 - `Alt+Slash`（即 `Alt+/`）
 - `Ctrl+Enter`
 
-修改方式：在 WebUI **「插件」页**的「建议提示词」表单里有一个**接受快捷键**输入框（两个入口：「官方」分组里的「建议提示词」卡片，以及「已安装」分组里 `@studyzy/dsh-suggest-prompt` 包卡片详情页「包含的组件」上方的同一张表单，两处草稿互通）。点击它获得焦点后，直接按下你想用的按键或组合键，按下的键就会显示在框里（先按 `Alt` 再按 `Slash` → 显示 `Alt+Slash`；组合如 `Ctrl+Alt+X` 会显示为三个键）。保存后写入当前 profile 的 `suggest-prompt` entry，下一回合生效。若只想用回默认 `Tab`，点输入框旁的「重置」即可。也可在 profile 补丁层（`~/.dsh/profiles/web/cordis.patch.yml`）用 `- insert:` 覆盖宿主插件的 `config.acceptKey`。
+打开「设置 → 建议提示词」，点击「接受快捷键」输入框并按下目标组合键，保存后下轮生效。「重置」可恢复默认快捷键。
 
 快捷键触发规则：
 
@@ -91,29 +56,15 @@ dsh plugin --profile web add https://github.com/studyzy/dsh-suggest-prompt.git
 | 任务完成，有自然后续 | `提交一下` / `push 上去` |
 | 修复后需要确认 | `看看改了什么` |
 
-## 常见问题（FAQ）
+## 排查与费用
 
-**Q：为什么回答完了，输入框里什么都没有？**
-A：大概率是"本回合无建议"（模型认为下一步不明显或回复被过滤），属正常现象。若怀疑配置问题，请确认：
-- 插件 bundle 已安装（`dsh --dump-config --profile web` 应看到 `suggest-prompt` 行）；
-- 重启了 web 服务并硬刷新；
-- 辅助模型路由可正常访问（可看 dsh 日志里是否有 `suggest-prompt` 相关的 warn）。
-
-**Q：建议出现得太慢？**
-A：辅助模型每次回答完成后才发起，首次可能需要 10–30 秒。可在 WebUI「插件」页的「建议提示词」表单里把 `provider`/`model` 指向更快的模型，或在补丁层降低 `maxOutputTokens`。
-
-**Q：建议内容不对 / 太长 / 乱码？**
-A：插件已做脱敏、净化、语义过滤和长度截断（`maxSuggestionChars`）。仍不满意可调小 `maxSuggestionChars`，或换用推理能力更强的建议模型。
-
-**Q：会不会影响主对话速度 / 花很多钱？**
-A：不会。建议在事件循环之外、用轻量模型、短超时生成，每个完成回合至多一次辅助请求；主 agent 请求不增加任何 token。
-
-**Q：按 Tab 没反应？**
-A：确认焦点确实在输入框 textarea 内（点击输入框再按），且当前有幽灵文字显示。也可检查 `acceptKey` 是否被改成别的键。
+- 没有建议时先确认启用了插件并重启，检查建议模型路由是否可用。模型也可能判断下一步不明确，或返回了被过滤的内容。
+- 按 Tab 没反应时，确认输入框已聚焦、建议可见、输入法已完成组字，并核对「接受快捷键」。
+- 建议请求独立于主回答，可能因模型不支持推理配置或只返回推理内容而重试。手动生成也会调用模型并可能产生费用。模型和供应商可在「设置 → 建议提示词」调整。
 
 ## 配置速查
 
-日常的**建议模型路由（provider / model）**与**采纳快捷键（acceptKey）在 WebUI「插件」页的「建议提示词」表单里配置**（入口同上，两处是同一张表单、草稿互通，保存一次写入），保存后下一回合生效，无需改文件。以下资源上限字段由 bundle 自带默认值，**通常无需改动**；需要自定义时在 profile 补丁层用 `- insert:` 覆盖：
+以下是插件随附的默认值。界面允许覆盖供应商、模型和快捷键。资源上限由 Profile 配置控制。
 
 | 字段 | 作用 | 默认 |
 |---|---|---|
@@ -123,8 +74,6 @@ A：确认焦点确实在输入框 textarea 内（点击输入框再按），且
 | `maxRecentTurns` | 发给建议模型的最近回合数 | `1`（只取最后一轮） |
 | `maxTranscriptChars` | 转录字符预算 | `12000` |
 | `maxSuggestionChars` | 建议可见字符上限 | `240` |
-| `acceptKey` | 采纳快捷键（「插件」页的表单可配置） | `Tab` |
+| `acceptKey` | 采纳快捷键 | `Tab` |
 
-> `provider` / `model` 也能写在补丁层（设置的一方覆盖主请求路由对应字段，省略则继承），但通常用「插件」页的表单即可。升级 dsh 后若表单里残留已退役的 provider（例如 0.3.0 上的 `ccr`），插件会忽略整对 provider/model 覆盖、回退到当前会话的主请求路由，不会因此停止生成；在表单里改成已注册的 provider 即可重新指定模型。
-
-完整字段与说明见 [README.md](README.md) 的「配置」一节。
+`provider` 和 `model` 默认跟随当前会话，可独立覆盖。若指定的供应商已不再注册，插件会一并忽略这两个覆盖字段，回退到会话路由。
