@@ -713,6 +713,21 @@ describe('suggest-prompt plugin generation', () => {
     expect(await routes.request('')).toBeNull()
   })
 
+  it('never serves the previous successful turn after an interruption or error', async () => {
+    const { ctx, routes } = await bench()
+    ctx.llm.registerAdapter(['main'], new ImmediateAdapter())
+    const session = await createBenchSession(ctx, SessionId('interrupted-read'))
+    appendTurn(session, 1, '问题', '回答')
+    await settle()
+    expect(await routes.request(session.id)).toMatchObject({ turn: 1 })
+    session.append('turn/start', { turn: 2 })
+    session.append('turn/end', { turn: 2, reason: { kind: 'interrupted' } })
+    expect(await routes.request(session.id)).toBeNull()
+    session.append('turn/start', { turn: 3 })
+    session.append('turn/end', { turn: 3, reason: { kind: 'error', error: { code: 'E', message: 'x' } } })
+    expect(await routes.request(session.id)).toBeNull()
+  })
+
   it('composes a partial route override with the session route', async () => {
     const { ctx } = await bench({ ...CONFIG, model: 'override-model' })
     const adapter = new ImmediateAdapter()

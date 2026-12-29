@@ -141,17 +141,23 @@ function warnOnce(message: string): void {
  * @param sessionId - session whose suggestion is tracked.
  * @returns the latest suggestion, or `null` while none is stored.
  */
-export function useStoredSuggestion(sessionId: string): SuggestPromptSuggestion | null {
-  return useSuggestionSource(sessionId).suggestion
+export function useStoredSuggestion(sessionId: string, running = false): SuggestPromptSuggestion | null {
+  return useSuggestionSource(sessionId, running).suggestion
 }
 
 /** A session-fenced source with an explicit refresh after manual generation. */
-export function useSuggestionSource(sessionId: string) {
+export function useSuggestionSource(sessionId: string, running = false) {
   const [stored, setStored] = useState<{ sessionId: string; value: SuggestPromptSuggestion | null } | null>(null)
   const [revision, setRevision] = useState(0)
   const refresh = useCallback(() => { setRevision(value => value + 1) }, [])
 
   useEffect(() => {
+    // Discard even a cached suggestion and fence reads from the old turn.
+    // A short interrupted turn can finish before the next poll.
+    if (running) {
+      setStored(null)
+      return
+    }
     let cancelled = false
     let pending = false
     const controller = new AbortController()
@@ -173,11 +179,11 @@ export function useSuggestionSource(sessionId: string) {
       controller.abort()
       clearInterval(timer)
     }
-  }, [sessionId, revision])
+  }, [sessionId, revision, running])
 
   // Never render the old session's suggestion during the render before the
   // effect for the new session has run.
-  return { suggestion: stored?.sessionId === sessionId ? stored.value : null, refresh }
+  return { suggestion: !running && stored?.sessionId === sessionId ? stored.value : null, refresh }
 }
 
 /**

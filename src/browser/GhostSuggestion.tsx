@@ -99,9 +99,10 @@ const ROOT_STYLE: CSSProperties = { display: 'contents' }
  * node inside it therefore means "the user is typing a prompt".
  * @returns true when the active element belongs to the composer editor.
  */
-function isComposerFocused(): boolean {
+function isComposerFocused(anchor: HTMLElement | null): boolean {
+  const card = anchor?.closest('[data-composer-card]')
   const active = document.activeElement
-  if (active === null) return false
+  if (!card || !active || active.closest('[data-composer-card]') !== card) return false
   if (active instanceof HTMLTextAreaElement) return true
   if (!(active instanceof HTMLElement)) return false
   // The editable host itself, or anything inside it (a chip portal, a decorator).
@@ -143,8 +144,8 @@ function currentSuggestion(
 export function GhostSuggestion({
   useSession, useInput, inputActions, sessionId,
 }: GhostSuggestionProps) {
-  const suggestion = useStoredSuggestion(sessionId)
   const running = useSession(s => s.running)
+  const suggestion = useStoredSuggestion(sessionId, running)
   const draft = useInput(s => s.draft)
   const phase = useInput(s => s.phase)
 
@@ -171,7 +172,7 @@ export function GhostSuggestion({
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.isComposing) return
       if (!acceptMatcher(event)) return
-      if (!isComposerFocused()) return
+      if (!isComposerFocused(ghostRef.current)) return
       event.preventDefault()
       inputActions.setDraft(text)
     }

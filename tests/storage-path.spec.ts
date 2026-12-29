@@ -299,6 +299,9 @@ describe('the browser read endpoint', () => {
   it('serves the stored suggestion for a session', async () => {
     const m = await mount()
     await writeSuggestion(m.domain as never, SessionId('sess-1'), SUGGESTION)
+    expect((await m.call('sess-1')).suggestion).toBeNull()
+    await completedTurn(m.ctx, 'sess-1')
+    await flush()
     const result = await m.call('sess-1')
     expect(result.suggestion).toEqual(SUGGESTION)
   })

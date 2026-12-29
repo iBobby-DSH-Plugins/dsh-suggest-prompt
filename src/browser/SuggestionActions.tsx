@@ -38,7 +38,7 @@ export function SuggestionActions({ sessionId, useSession, useInput, inputAction
   const running = useSession(state => state.running)
   const draft = useInput(state => state.draft)
   const phase = useInput(state => state.phase)
-  const { suggestion, refresh } = useSuggestionSource(sessionId)
+  const { suggestion, refresh } = useSuggestionSource(sessionId, running)
   const request = useRef<AbortController | null>(null)
   const accepted = useRef(false)
   const root = useRef<HTMLSpanElement | null>(null)
@@ -128,7 +128,10 @@ export function SuggestionActions({ sessionId, useSession, useInput, inputAction
       setResult({ sessionId, busy: false, feedback: message })
     } finally {
       clearTimeout(timer)
-      if (request.current === controller) request.current = null
+      if (request.current === controller) {
+        request.current = null
+        setResult(previous => previous?.sessionId === sessionId && previous.busy ? null : previous)
+      }
     }
   }
 

@@ -44,7 +44,7 @@ dsh plugin --profile web add https://github.com/iBobby-DSH-Plugins/dsh-suggest-p
 
 - 只在焦点位于输入框内时生效（`dsh >= 0.2.0` 的输入框是 `contenteditable` 而非 `textarea`，两种形态都支持）；
 - 中文输入法（IME）组合输入期间的按键不会误触发；
-- 只有当幽灵文字正在显示时才会拦截 Tab，否则 Tab 保持默认的焦点切换行为。
+- 只有聚焦的会话输入框显示建议时才会拦截 Tab，否则 Tab 保持默认的焦点切换行为。
 
 ## 常见场景示例
 

@@ -62,9 +62,9 @@ export declare function requestSuggestion(sessionId: string, signal: AbortSignal
  * @param sessionId - session whose suggestion is tracked.
  * @returns the latest suggestion, or `null` while none is stored.
  */
-export declare function useStoredSuggestion(sessionId: string): SuggestPromptSuggestion | null;
+export declare function useStoredSuggestion(sessionId: string, running?: boolean): SuggestPromptSuggestion | null;
 /** A session-fenced source with an explicit refresh after manual generation. */
-export declare function useSuggestionSource(sessionId: string): {
+export declare function useSuggestionSource(sessionId: string, running?: boolean): {
     suggestion: SuggestPromptSuggestion | null;
     refresh: () => void;
 };

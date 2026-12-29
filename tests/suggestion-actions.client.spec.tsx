@@ -177,6 +177,21 @@ describe('Touch suggestion actions', () => {
     expect(k.setDraft).not.toHaveBeenCalled()
   })
 
+  it('clears busy when a superseded generation settles during the next turn', async () => {
+    const k = kit()
+    let release!: (response: Response) => void
+    k.manual.mockImplementation(() => new Promise(resolve => { release = resolve }))
+    const view = await mount(k.props)
+    fireEvent.click(view.getByRole('button', { name: '生成建议' }))
+    k.state.running = true
+    view.rerender(<SuggestionActions {...k.props} />)
+    await act(async () => { release(Response.json({ status: 'busy', suggestion: null }, { status: 409 })) })
+    k.state.running = false
+    await act(async () => { view.rerender(<SuggestionActions {...k.props} />) })
+    expect(view.getByRole('button', { name: '生成建议' }).hasAttribute('disabled')).toBe(false)
+    expect(k.setDraft).not.toHaveBeenCalled()
+  })
+
   it('keeps one request in flight even across rapid clicks', async () => {
     const k = kit()
     let release!: (response: Response) => void

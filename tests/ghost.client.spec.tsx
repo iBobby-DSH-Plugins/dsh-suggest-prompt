@@ -100,7 +100,7 @@ function ghostText(): string {
 /** Focus a throwaway textarea and return it (removed by the caller's cleanup). */
 function focusedTextarea(): HTMLTextAreaElement {
   const textarea = document.createElement('textarea')
-  document.body.appendChild(textarea)
+  document.querySelector('[data-composer-card]')!.appendChild(textarea)
   textarea.focus()
   return textarea
 }
@@ -119,7 +119,7 @@ function focusedContentEditable(): HTMLElement {
   host.setAttribute('contenteditable', 'true')
   host.tabIndex = 0
   scroll.appendChild(host)
-  document.body.appendChild(scroll)
+  document.querySelector('[data-composer-card]')!.appendChild(scroll)
   host.focus()
   return host
 }
@@ -138,6 +138,7 @@ function press(init: KeyboardEventInit): KeyboardEvent {
  */
 async function renderGhost(props: GhostSuggestionProps) {
   const view = render(<GhostSuggestion {...props} />)
+  view.container.setAttribute('data-composer-card', '')
   // One settling pass: the source's first read is issued from an effect and
   // resolves on a microtask, so nothing renders on the very first paint.
   await act(async () => { await Promise.resolve() })
@@ -280,6 +281,24 @@ describe('GhostSuggestion bridge', () => {
     expect(event?.defaultPrevented).toBe(true)
     expect(setDraft).toHaveBeenCalledWith('继续修复登录页')
     textarea.remove()
+  })
+
+  it('accepts only into the focused composer and ignores unrelated textareas', async () => {
+    const first = kit({ suggestion: SUGGESTION })
+    const second = kit({ suggestion: SUGGESTION })
+    const view = render(<>
+      <div data-composer-card=""><textarea /><GhostSuggestion {...first.props} /></div>
+      <div data-composer-card=""><textarea /><GhostSuggestion {...second.props} sessionId="other" /></div>
+      <textarea />
+    </>)
+    await waitFor(() => expect(view.container.querySelectorAll('[data-suggest-prompt-ghost]')).toHaveLength(2))
+    const fields = view.container.querySelectorAll('textarea')
+    fields[2]!.focus()
+    expect(press({ key: 'Tab', code: 'Tab' }).defaultPrevented).toBe(false)
+    fields[1]!.focus()
+    expect(press({ key: 'Tab', code: 'Tab' }).defaultPrevented).toBe(true)
+    expect(first.setDraft).not.toHaveBeenCalled()
+    expect(second.setDraft).toHaveBeenCalledOnce()
   })
 
   it('Tab is ignored when the composer textarea does not hold focus', async () => {

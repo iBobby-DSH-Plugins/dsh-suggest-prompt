@@ -323,10 +323,11 @@ async function applyWithProjections(ctx: Context, config: Config): Promise<void>
     if (sessionId === undefined) return null
     const opened = await domain()
     const session = ctx.sessions.get(sessionId)
-    if (session !== undefined) {
-      if (lifecycleProjection.stateOf(session).running) return null
-    }
-    return readSuggestion(opened, sessionId) ?? null
+    if (session === undefined) return null
+    const lifecycle = lifecycleProjection.stateOf(session)
+    if (lifecycle.running || !lifecycle.completed) return null
+    const stored = readSuggestion(opened, sessionId)
+    return stored?.turn === lifecycle.turn ? stored : null
   }
 
   const handleTurnEnd = (session: Session, turn: number): void => {

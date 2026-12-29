@@ -2,7 +2,7 @@
 
 [简体中文](README.md)
 
-Get a suggestion in the empty composer after a completed turn. Press **Tab** to copy it into your draft and review it before sending.
+Get a suggestion in the empty composer after a completed turn. Press **Tab** to copy it into the focused draft and review it before sending.
 
 ## Compatibility
 
