@@ -62,11 +62,7 @@ const STYLE_TAG_ID = 'dsh-suggest-prompt-settings-style'
 
 /** The plugin-card chrome, mirrored from the harness PluginCard/fields modules. */
 const CARD_CSS = `
-.dsh-sug-card {
-  border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 12px;
-  background: var(--dsw-alias-bg-layer-3);
-}
+.dsh-sug-card { min-width: 0; container-type: inline-size; }
 .dsh-sug-pending {
   flex: none;
   border-radius: 999px;
@@ -79,10 +75,18 @@ const CARD_CSS = `
   color: var(--dsw-alias-label-secondary);
 }
 .dsh-sug-body {
-  padding: 0 16px 8px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: 16px;
+}
+@container (min-width: 536px) {
+  .dsh-sug-body { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.dsh-sug-body > :is(.dsh-sug-footer, .dsh-sug-readonly, .dsh-sug-shortcut) {
+  grid-column: 1 / -1;
 }
 .dsh-sug-readonly {
-  margin: 12px 0 0;
+  margin: 0 0 12px;
   font-size: 12px;
   line-height: 1.5;
   color: var(--dsw-alias-label-tertiary);
@@ -91,9 +95,9 @@ const CARD_CSS = `
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 12px 0;
+  min-width: 0;
+  padding: 0 0 20px;
 }
-.dsh-sug-field + .dsh-sug-field { border-top: 1px solid var(--dsw-alias-border-l2); }
 .dsh-sug-head { display: flex; align-items: center; gap: 8px; }
 .dsh-sug-label {
   flex: 1;
@@ -127,10 +131,13 @@ const CARD_CSS = `
 .dsh-sug-reset:hover:not(:disabled) { color: var(--dsw-alias-label-primary); }
 .dsh-sug-reset:disabled { cursor: default; }
 .dsh-sug-input {
-  height: 34px;
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  height: 36px;
   padding: 0 12px;
-  border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 8px;
+  border: 0.5px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-md);
   background: var(--dsw-alias-bg-layer-3);
   font: inherit;
   font-size: 13px;
@@ -139,7 +146,7 @@ const CARD_CSS = `
 }
 .dsh-sug-input:focus-visible {
   outline: none;
-  border-color: var(--dsw-alias-brand-primary);
+  border-color: var(--dsw-alias-state-business-primary);
 }
 .dsh-sug-input:disabled { color: var(--dsw-alias-label-tertiary); cursor: default; }
 .dsh-sug-select { padding-right: 28px; }
@@ -152,10 +159,9 @@ const CARD_CSS = `
 .dsh-sug-footer {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 8px;
-  padding: 12px 0 4px;
-  border-top: 1px solid var(--dsw-alias-border-l2);
+  padding-top: 16px;
 }
 .dsh-sug-failed {
   flex: 1;
@@ -169,7 +175,7 @@ const CARD_CSS = `
 .dsh-sug-save {
   appearance: none;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--dsw-radius-md);
   padding: 5px 14px;
   font: inherit;
   font-size: 13px;
@@ -193,7 +199,7 @@ const CARD_CSS = `
 .dsh-sug-save:disabled { opacity: 0.4; cursor: default; }
 .dsh-sug-discard:focus-visible,
 .dsh-sug-save:focus-visible {
-  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline: 2px solid var(--dsw-alias-state-business-primary);
   outline-offset: 1px;
 }
 `
@@ -280,7 +286,7 @@ function KeyRecorderField(props: {
   const [armed, setArmed] = useState(false)
   const [pending, setPending] = useState('')
   return (
-    <div className="dsh-sug-field">
+    <div className="dsh-sug-field dsh-sug-shortcut">
       <div className="dsh-sug-head">
         <label className="dsh-sug-label" htmlFor={id}>{label}</label>
         {value.overridden
@@ -425,16 +431,6 @@ function CardBody(props: SettingsCardProps & { t: (key: SuggestPromptSettingsLoc
             onReset={() => { props.resetField('acceptKey') }}
           />
           <div className="dsh-sug-footer">
-            {state.dirty ? <span className="dsh-sug-pending">{t('unsaved')}</span> : null}
-            {state.failed ? <p className="dsh-sug-failed">{t('saveFailed')}</p> : null}
-            <button
-              type="button"
-              className="dsh-sug-discard"
-              disabled={!state.dirty || state.saving}
-              onClick={props.discard}
-            >
-              {t('discard')}
-            </button>
             <button
               type="button"
               className="dsh-sug-save"
@@ -443,6 +439,16 @@ function CardBody(props: SettingsCardProps & { t: (key: SuggestPromptSettingsLoc
             >
               {t(state.saving ? 'saving' : 'save')}
             </button>
+            <button
+              type="button"
+              className="dsh-sug-discard"
+              disabled={!state.dirty || state.saving}
+              onClick={props.discard}
+            >
+              {t('discard')}
+            </button>
+            {state.dirty ? <span className="dsh-sug-pending">{t('unsaved')}</span> : null}
+            {state.failed ? <p className="dsh-sug-failed">{t('saveFailed')}</p> : null}
           </div>
         </div>
       </div>

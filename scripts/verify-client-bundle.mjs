@@ -226,6 +226,11 @@ try {
       // services exist) so the registrations below are observable.
       void names
       return body({
+        inject: (services, attach) => {
+          if (services.includes('modelDirectories')) attach({
+            get: () => undefined,
+          })
+        },
         effect: (fn) => { const d = fn(); return typeof d === 'function' ? d : () => {} },
         locale: {
           register: (ns) => { seen.dictionaries.push(ns); return () => {} },
@@ -302,24 +307,14 @@ check('composer action is a renderable component', typeof actionEntries[0]?.comp
 // a profile dependency as a package card as well as an official-plugin card.
 // Missing either one is invisible at build time — the page just shows no form.
 check(
-  'registers the configuration form on every configuration surface',
+  'registers configuration only on the Plugins page',
   seen.slots.includes('plugins.item') && seen.slots.includes('plugins.bundle.config')
-    && seen.slots.includes('settings.section'),
+    && !seen.slots.some(slot => slot.startsWith('settings.')),
   seen.slots.join(', '),
 )
 
 const itemEntry = seen.entries.find((entry) => entry.slot === 'plugins.item')
 const bundleEntry = seen.entries.find((entry) => entry.slot === 'plugins.bundle.config')
-const sectionEntry = seen.entries.find((entry) => entry.slot === 'settings.section')
-
-// `dsh >= 0.3` lists one settings section per package by nav id; the two
-// Plugins-page seats remain for older compositions. A host that never declares
-// a slot simply never calls its inject callback, so all three can coexist.
-check('registers the 0.3 settings section', sectionEntry !== undefined)
-check('settings section is addressed by the entry id', sectionEntry?.id === ENTRY_ID, String(sectionEntry?.id))
-check('settings section keeps order 30', sectionEntry?.order === 30, String(sectionEntry?.order))
-check('settings section carries the card locale namespace', sectionEntry?.locale === NS, String(sectionEntry?.locale))
-
 check('registers the official-plugin card', itemEntry !== undefined)
 check(
   'official-plugin card is addressed by the entry id',
@@ -361,13 +356,12 @@ check(
 // itself would fail always.
 const itemFace = itemEntry?.inject?.()
 const bundleFace = bundleEntry?.inject?.()
-const sectionFace = sectionEntry?.inject?.()
 check(
   'shares one controller face across all configuration surfaces',
-  itemFace !== undefined && itemFace === bundleFace && itemFace === sectionFace,
-  itemFace === undefined || bundleFace === undefined || sectionFace === undefined
+  itemFace !== undefined && itemFace === bundleFace,
+  itemFace === undefined || bundleFace === undefined
     ? 'a surface did not register, so there is no face to compare'
-    : itemFace === bundleFace && itemFace === sectionFace ? 'same object' : 'DIFFERENT objects',
+    : itemFace === bundleFace ? 'same object' : 'DIFFERENT objects',
 )
 
 report()

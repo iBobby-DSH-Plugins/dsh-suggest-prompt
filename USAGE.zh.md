@@ -38,7 +38,7 @@ dsh plugin --profile web add https://github.com/iBobby-DSH-Plugins/dsh-suggest-p
 - `Alt+Slash`（即 `Alt+/`）
 - `Ctrl+Enter`
 
-打开「设置 → 建议提示词」，点击「接受快捷键」输入框并按下目标组合键，保存后下轮生效。「重置」可恢复默认快捷键。
+打开「插件 → 我的 → 建议提示词 → 设置」，点击「接受快捷键」输入框并按下目标组合键，保存后下轮生效。「重置」可恢复默认快捷键。
 
 快捷键触发规则：
 
@@ -60,7 +60,7 @@ dsh plugin --profile web add https://github.com/iBobby-DSH-Plugins/dsh-suggest-p
 
 - 没有建议时先确认启用了插件并重启，检查建议模型路由是否可用。模型也可能判断下一步不明确，或返回了被过滤的内容。
 - 按 Tab 没反应时，确认输入框已聚焦、建议可见、输入法已完成组字，并核对「接受快捷键」。
-- 建议请求独立于主回答，可能因模型不支持推理配置或只返回推理内容而重试。手动生成也会调用模型并可能产生费用。模型和供应商可在「设置 → 建议提示词」调整。
+- 建议请求独立于主回答，可能因模型不支持推理配置或只返回推理内容而重试。手动生成也会调用模型并可能产生费用。模型和供应商可在「插件 → 我的 → 建议提示词 → 设置」调整。
 
 ## 配置速查
 
@@ -75,5 +75,7 @@ dsh plugin --profile web add https://github.com/iBobby-DSH-Plugins/dsh-suggest-p
 | `maxTranscriptChars` | 转录字符预算 | `12000` |
 | `maxSuggestionChars` | 建议可见字符上限 | `240` |
 | `acceptKey` | 采纳快捷键 | `Tab` |
+
+供应商和模型来自 DSH 的共享模型目录。先在对应插件中配置账号并启用模型，再选择「DSH OpenCode Go」（`dsh-opencode-go`）或「OpenAI Codex」（`openai-codex`）及其模型。已注册的其他供应商也会显示。宿主目录不可用时保留原有配置列表和手动输入。切换供应商时，如果新目录没有原模型，请重新选取模型再保存。
 
 `provider` 和 `model` 默认跟随当前会话，可独立覆盖。若指定的供应商已不再注册，插件会一并忽略这两个覆盖字段，回退到会话路由。

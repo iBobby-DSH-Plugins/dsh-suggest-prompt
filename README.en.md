@@ -20,7 +20,7 @@ https://github.com/iBobby-DSH-Plugins/dsh-suggest-prompt.git
 
 Suggestions use additional model calls and may incur charges. By default the plugin sends the last user message and final answer to the session model. It filters common credential formats but may miss sensitive content. It stores suggestions separately from the session log.
 
-1. Choose a model and shortcut in **Settings → Suggested next prompt**, or keep the defaults.
+1. Choose a provider, model and shortcut in **Plugins → My plugins → Prompt Suggestions → Settings**, or keep the defaults.
 2. Ask for a plan before making changes. When the answer is complete, you may see “Go ahead with this plan” in gray.
 3. Press **Tab** or click **Accept** to edit the suggestion. Start typing to dismiss it. The composer stays blank if no suitable suggestion is available. Click **Suggest** to try again.
 

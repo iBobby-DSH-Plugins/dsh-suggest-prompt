@@ -58,6 +58,7 @@ vi.mock('@deepseek-ai/dsh-client-store', () => ({
 // a broken card from that assertion.
 vi.mock('../src/browser/SettingsCard.tsx', () => ({ SettingsCard: () => null }))
 
+import type { SuggestPromptCardFace } from '../src/browser/settings-controller.ts'
 import { apply, inject } from '../src/browser/index.ts'
 
 /** Slot-map declaration: which list slot keys are known and their scope. */
@@ -253,6 +254,28 @@ describe('ui-suggest-prompt browser plugin', () => {
     // Compare the *return value*: every `() => face` is a fresh closure, so
     // asserting `item.inject === bundle.inject` would fail even when correct.
     expect(item?.options.inject?.()).toBe(bundle?.options.inject?.())
+  })
+
+  it('binds both cards to a late model directory and releases the subscription on unload', async () => {
+    const { ctx, fiber } = await bootPlugin()
+    const face = ctx.slots.entries('plugins.bundle.config')[0]!.options.inject?.() as SuggestPromptCardFace
+    const unsubscribe = vi.fn()
+    const readCatalog = vi.fn(async () => undefined)
+    ctx.provide('modelDirectories', {
+      readCatalog,
+      catalogState: {
+        subscribe: () => unsubscribe,
+        getSnapshot: () => ({ value: { groups: [
+          { id: 'openai-codex', name: 'OpenAI Codex', models: [{ id: 'gpt-6.3-astra', name: 'Astra' }] },
+        ] } }),
+      },
+    })
+    await vi.waitFor(() => expect(readCatalog).toHaveBeenCalledOnce())
+    face.edit('provider', 'openai-codex')
+    const other = ctx.slots.entries('plugins.item')[0]!.options.inject?.() as SuggestPromptCardFace
+    expect(other.hooks.suggestPromptCard.getSnapshot().modelOptions).toEqual([{ value: 'gpt-6.3-astra', label: 'Astra' }])
+    await fiber.dispose()
+    expect(unsubscribe).toHaveBeenCalledOnce()
   })
 
   it('drops both Plugins-page registrations when the plugin fiber unloads', async () => {

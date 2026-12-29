@@ -774,15 +774,19 @@ describe('suggest-prompt plugin generation', () => {
     expect(framed).not.toContain('旧问题')
   })
 
-  it('prefers the configured provider/model pair over the logged route', async () => {
-    const { ctx } = await bench({ ...CONFIG, provider: 'explicit', model: 'explicit-model' })
+  it.each([
+    ['explicit','explicit-model'],
+    ['openai-codex','gpt-6.3-astra'],
+    ['dsh-opencode-go','deepseek-v4.1-flash'],
+  ])('dispatches the configured %s route instead of the logged session route', async (provider, model) => {
+    const { ctx } = await bench({ ...CONFIG, provider, model })
     const adapter = new ImmediateAdapter()
-    ctx.llm.registerAdapter(['explicit'], adapter)
+    ctx.llm.registerAdapter([provider], adapter)
     const session = await createBenchSession(ctx, SessionId('explicit-route'))
     appendTurn(session, 1, '问题', '回答')
 
     await settle()
-    expect(adapter.requests[0]).toMatchObject({ provider: 'explicit', model: 'explicit-model' })
+    expect(adapter.requests[0]).toMatchObject({ provider, model, purpose: 'suggest-prompt' })
   })
 
   it('constrains the suggestion language to match the last user prompt', async () => {

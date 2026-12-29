@@ -4,11 +4,8 @@
  * pair back through the entry's config form (the host plugin re-resolves its
  * config from the entry, so the next completed turn uses the new model).
  *
- * The card's dropdowns read sibling entries (`llm-pi-ai`, `llm-deepseek`) from
- * the same config-form seam read-only: provider names are the `llm-pi-ai`
- * `providers` keys and the model list is the selected provider's `models[].id`.
- * A provider without an explicit model list falls back to a free-text model
- * field.
+ * The shared DSH model directory supplies live provider and model IDs.
+ * Legacy configuration forms remain a fallback for manual routes.
  * @module @studyzy/dsh-suggest-prompt/settings-controller
  */
 import { type SnapshotStore } from '@deepseek-ai/dsh-client-store';
@@ -47,6 +44,26 @@ export interface DeepSeekCatalog {
         id: string;
     }>;
 }
+interface CatalogEntry {
+    readonly id: string;
+    readonly name: string;
+}
+interface CatalogGroup extends CatalogEntry {
+    readonly models: readonly CatalogEntry[];
+}
+export interface ModelDirectory {
+    readonly catalogState: {
+        getSnapshot(): {
+            value: {
+                groups: readonly CatalogGroup[];
+                failures?: readonly CatalogEntry[];
+            } | null;
+        };
+        subscribe(listener: () => void): () => void;
+    };
+    readCatalog(): Promise<unknown>;
+    pickerGroups?(groups: readonly CatalogGroup[]): readonly CatalogGroup[];
+}
 /** One dropdown option: the route value written to settings, and its label. */
 export interface RouteOption {
     /** Provider route (or model id) persisted when selected. */
@@ -83,7 +100,7 @@ export interface SuggestPromptCardState {
     model: RouteFieldState;
     /** The accept-key shortcut field. */
     acceptKey: RouteFieldState;
-    /** Provider names from the pi-ai catalog plus the built-in DeepSeek route. */
+    /** Live provider routes plus configured fallbacks. */
     providerOptions: RouteOption[];
     /** Model ids of the effective provider, plus the current value when absent. */
     modelOptions: RouteOption[];
@@ -118,12 +135,16 @@ export declare class SuggestPromptCardController {
     private readonly unsubscribers;
     private saving;
     private failed;
+    private directory;
+    private detachDirectory;
     /**
      * @param form - the config form of the `suggest-prompt` entry.
      * @param catalogForm - the read-only form for the `llm-pi-ai` provider catalog.
      * @param deepSeekForm - the read-only form for the built-in DeepSeek adapter.
      */
     constructor(form: ConfigForm<SuggestPromptSettings>, catalogForm: ConfigForm<PiAiProviderCatalog>, deepSeekForm: ConfigForm<DeepSeekCatalog>);
+    /** Keep both settings pages on one catalog, even if the host replaces the service. */
+    bindDirectory(directory: ModelDirectory): () => void;
     /**
      * Stop observing the bound forms. Call once when the owning fiber unloads.
      */
@@ -141,9 +162,8 @@ export declare class SuggestPromptCardController {
     private field;
     /** The provider whose model list the card offers: the staged pick, else the entry value. */
     private effectiveProvider;
-    /** Provider options: the pi-ai catalog routes plus the built-in DeepSeek route. */
+    /** Names are presentation only. Retain exact route IDs across similarly named adapters. */
     private catalogProviderOptions;
-    /** Explicit model options one provider lists; empty means the catalog defaults apply. */
     private catalogModels;
     /** The composition-layer value one field reverts to once cleared. */
     private baseValue;
@@ -168,3 +188,4 @@ export declare class SuggestPromptCardController {
 }
 /** The snapshot type one bound config form carries (re-exported for tests). */
 export type SuggestPromptFormSnapshot = ConfigFormSnapshot<SuggestPromptSettings>;
+export {};

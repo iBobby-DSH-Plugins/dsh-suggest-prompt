@@ -70,6 +70,7 @@ function makeScope<T>(init: {
     set: async (field, value) => {
       if (fail.set) { state.status = 'ready'; publish(); return false }
       const section = state.value as Record<string, unknown> | undefined ?? {}
+      state.user = { ...state.user as object, [field]: value }
       section[field] = value
       state.value = section as T
       publish()
@@ -78,6 +79,9 @@ function makeScope<T>(init: {
     unset: async (field) => {
       if (fail.unset) { state.status = 'ready'; publish(); return false }
       const section = state.value as Record<string, unknown> | undefined ?? {}
+      const user = { ...state.user as Record<string, unknown> }
+      delete user[field]
+      state.user = user
       delete section[field]
       state.value = section as T
       publish()
@@ -287,5 +291,79 @@ describe('SuggestPromptCardController catalog readiness', () => {
     })
     // With no explicit model list visible yet, the card renders a text field.
     expect(built.controller.inject().hooks.suggestPromptCard.getSnapshot().modelSelectable).toBe(false)
+  })
+})
+
+describe('DSH shared model directory', () => {
+  const go = { id: 'dsh-opencode-go', name: 'DSH OpenCode Go', models: [{ id: 'deepseek-v4.1-flash', name: 'DeepSeek Flash' }] }
+  const codex = { id: 'openai-codex', name: 'OpenAI Codex', models: [{ id: 'gpt-6.3-astra', name: 'Astra' }] }
+  function fixture() {
+    const listeners = new Set<() => void>()
+    let groups = [go, codex]
+    return {
+      listeners,
+      update(next: typeof groups) { groups = next; for (const fn of listeners) fn() },
+      catalogState: {
+        getSnapshot: () => ({ value: { groups } }),
+        subscribe(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn) } },
+      },
+      readCatalog: vi.fn(async () => undefined),
+    }
+  }
+
+  it('shows registered plugin routes, deduplicates configured routes and saves exact IDs', async () => {
+    const built = buildController({ value: {}, providers: { [go.id]: { models: [{id:'stale'}] }, 'opencode-go': {} } })
+    const directory = fixture()
+    built.controller.bindDirectory(directory)
+    const { hooks, edit, save } = built.controller.inject()
+    const read = hooks.suggestPromptCard.getSnapshot
+    expect(directory.readCatalog).toHaveBeenCalledOnce()
+    expect(read().providerOptions.map(o => o.value)).toEqual([go.id, codex.id, 'deepseek-official', 'opencode-go'])
+    for (const group of [go, codex]) {
+      edit('provider', group.id)
+      expect(read().modelOptions).toEqual([{value:group.models[0]!.id,label:group.models[0]!.name}])
+      edit('model', group.models[0]!.id)
+      save()
+      await settledState(built)
+      expect(built.scope.getSnapshot().value).toEqual({ provider: group.id, model: group.models[0]!.id })
+    }
+    built.controller.dispose()
+    expect(directory.listeners.size).toBe(0)
+  })
+
+  it('updates after login and catalog changes without losing drafts or keeping a stale service', () => {
+    const built = buildController()
+    const directory = fixture()
+    directory.update([])
+    const detach = built.controller.bindDirectory(directory)
+    const {hooks, edit} = built.controller.inject()
+    const read = hooks.suggestPromptCard.getSnapshot
+    directory.update([codex])
+    edit('provider', codex.id)
+    edit('model', 'gpt-6.3-astra')
+    directory.update([go])
+    expect(read().provider.text).toBe(codex.id)
+    expect(read().providerOptions.map(o => o.value)).toContain(codex.id)
+    expect(read().model.text).toBe('gpt-6.3-astra')
+    const replacement = fixture()
+    built.controller.bindDirectory(replacement)
+    detach()
+    expect(directory.listeners.size).toBe(0)
+    expect(read().modelSelectable).toBe(true)
+    built.controller.dispose()
+    expect(replacement.listeners.size).toBe(0)
+  })
+
+  it('clears a committed model that is unavailable on the next provider', async () => {
+    const current = { provider: go.id, model: go.models[0]!.id }
+    const built = buildController({ value: { ...current }, user: { ...current } })
+    built.controller.bindDirectory(fixture())
+    const face = built.controller.inject()
+    face.edit('provider', codex.id)
+    expect(face.hooks.suggestPromptCard.getSnapshot().model.text).toBe('')
+    face.save()
+    await settledState(built)
+    expect(built.scope.getSnapshot().value).toEqual({provider:codex.id})
+    built.controller.dispose()
   })
 })

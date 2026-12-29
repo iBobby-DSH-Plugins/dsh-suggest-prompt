@@ -4,11 +4,8 @@
  * pair back through the entry's config form (the host plugin re-resolves its
  * config from the entry, so the next completed turn uses the new model).
  *
- * The card's dropdowns read sibling entries (`llm-pi-ai`, `llm-deepseek`) from
- * the same config-form seam read-only: provider names are the `llm-pi-ai`
- * `providers` keys and the model list is the selected provider's `models[].id`.
- * A provider without an explicit model list falls back to a free-text model
- * field.
+ * The shared DSH model directory supplies live provider and model IDs.
+ * Legacy configuration forms remain a fallback for manual routes.
  * @module @studyzy/dsh-suggest-prompt/settings-controller
  */
 
@@ -53,6 +50,18 @@ export interface DeepSeekCatalog {
   models?: Array<{ id: string }>
 }
 
+// Optional DSH client service. Only the display and route fields are consumed.
+interface CatalogEntry { readonly id: string; readonly name: string }
+interface CatalogGroup extends CatalogEntry { readonly models: readonly CatalogEntry[] }
+export interface ModelDirectory {
+  readonly catalogState: {
+    getSnapshot(): { value: { groups: readonly CatalogGroup[]; failures?: readonly CatalogEntry[] } | null }
+    subscribe(listener: () => void): () => void
+  }
+  readCatalog(): Promise<unknown>
+  pickerGroups?(groups: readonly CatalogGroup[]): readonly CatalogGroup[]
+}
+
 /** One dropdown option: the route value written to settings, and its label. */
 export interface RouteOption {
   /** Provider route (or model id) persisted when selected. */
@@ -91,7 +100,7 @@ export interface SuggestPromptCardState {
   model: RouteFieldState
   /** The accept-key shortcut field. */
   acceptKey: RouteFieldState
-  /** Provider names from the pi-ai catalog plus the built-in DeepSeek route. */
+  /** Live provider routes plus configured fallbacks. */
   providerOptions: RouteOption[]
   /** Model ids of the effective provider, plus the current value when absent. */
   modelOptions: RouteOption[]
@@ -133,6 +142,9 @@ export class SuggestPromptCardController {
   private saving = false
   private failed = false
 
+  private directory: ModelDirectory | undefined
+  private detachDirectory: (() => void) | undefined
+
   /**
    * @param form - the config form of the `suggest-prompt` entry.
    * @param catalogForm - the read-only form for the `llm-pi-ai` provider catalog.
@@ -154,12 +166,32 @@ export class SuggestPromptCardController {
     ]
   }
 
+  /** Keep both settings pages on one catalog, even if the host replaces the service. */
+  bindDirectory(directory: ModelDirectory): () => void {
+    this.detachDirectory?.()
+    this.directory = directory
+    const unsubscribe = directory.catalogState.subscribe(() => this.publish())
+    const detach = () => {
+      if (this.detachDirectory !== detach) return
+      unsubscribe()
+      this.directory = undefined
+      this.detachDirectory = undefined
+      this.publish()
+    }
+    this.detachDirectory = detach
+    this.publish()
+    // readCatalog joins any in-flight lookup. Subsequent updates arrive via the store.
+    void directory.readCatalog().catch(() => { /* The form fallback remains available. */ })
+    return detach
+  }
+
   /**
    * Stop observing the bound forms. Call once when the owning fiber unloads.
    */
   dispose(): void {
     for (const unsubscribe of this.unsubscribers) unsubscribe()
     this.unsubscribers.length = 0
+    this.detachDirectory?.()
   }
 
   /**
@@ -189,8 +221,11 @@ export class SuggestPromptCardController {
   private projection(): SuggestPromptCardState {
     const snapshot = this.form.getSnapshot()
     const section = (snapshot.value ?? {}) as Partial<SuggestPromptSettings>
-    const providerOptions = this.catalogProviderOptions()
     const effectiveProvider = this.effectiveProvider(section)
+    const providerOptions = this.catalogProviderOptions()
+    if (effectiveProvider && providerOptions.length && !providerOptions.some(o => o.value === effectiveProvider)) {
+      providerOptions.push({ value: effectiveProvider, label: effectiveProvider })
+    }
     const catalogModels = this.catalogModels(effectiveProvider)
     const model = this.field('model', section.model)
     return {
@@ -236,28 +271,32 @@ export class SuggestPromptCardController {
     return typeof section.provider === 'string' ? section.provider : ''
   }
 
-  /** Provider options: the pi-ai catalog routes plus the built-in DeepSeek route. */
+  /** Names are presentation only. Retain exact route IDs across similarly named adapters. */
   private catalogProviderOptions(): RouteOption[] {
-    const options: RouteOption[] = []
-    if (this.deepSeekForm.getSnapshot().status === 'ready') {
-      options.push({ value: DEEPSEEK_PROVIDER, label: 'DeepSeek' })
-    }
-    // Only read the catalog once its namespace is ready: a form that is still
-    // loading or unavailable carries no providers, and treating that as "no
-    // providers installed" would make the dropdown (and the card's model
-    // selectability) lie about what the deployment offers.
-    const catalog = this.catalogForm.getSnapshot()
-    if (catalog.status === 'ready' && catalog.value?.providers !== undefined) {
-      for (const route of Object.keys(catalog.value.providers).sort()) {
-        options.push({ value: route, label: route })
+    const names = new Map<string, string>()
+    const live = this.directory?.catalogState.getSnapshot().value
+    if (live) {
+      const groups = this.directory?.pickerGroups?.(live.groups) ?? live.groups
+      for (const group of [...groups, ...(live.failures ?? [])]) {
+        if (!names.has(group.id)) names.set(group.id, group.name || group.id)
       }
     }
-    return options
+    if (!names.has(DEEPSEEK_PROVIDER) && this.deepSeekForm.getSnapshot().status === 'ready') {
+      names.set(DEEPSEEK_PROVIDER, 'DeepSeek')
+    }
+    const catalog = this.catalogForm.getSnapshot()
+    if (catalog.status === 'ready') {
+      for (const id of Object.keys(catalog.value?.providers ?? {}).sort()) {
+        if (!names.has(id)) names.set(id, id)
+      }
+    }
+    return Array.from(names, ([value, label]) => ({ value, label }))
   }
 
-  /** Explicit model options one provider lists; empty means the catalog defaults apply. */
   private catalogModels(provider: string): RouteOption[] {
     if (provider === '') return []
+    const group = this.directory?.catalogState.getSnapshot().value?.groups.find(row => row.id === provider)
+    if (group) return group.models.map(model => ({ value: model.id, label: model.name || model.id }))
     const models = provider === DEEPSEEK_PROVIDER
       ? this.deepSeekForm.getSnapshot().value?.models
       : this.catalogForm.getSnapshot().status === 'ready'
@@ -300,7 +339,7 @@ export class SuggestPromptCardController {
         // composed as the reset base, forget the stage entirely so the form does
         // not report a spurious unsaved-edit while having nothing to write.
         const base = this.baseValue('model')
-        if (base !== '') this.staged.set('model', { text: base, clear: true })
+        if (this.stored('model') || base !== '') this.staged.set('model', { text: base, clear: true })
         else this.staged.delete('model')
       }
     }

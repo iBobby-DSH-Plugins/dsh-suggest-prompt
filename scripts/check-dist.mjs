@@ -4,7 +4,7 @@ import {
   cpSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join, relative, resolve } from 'node:path'
+import { basename, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parse } from 'yaml'
 import { promptDefines } from './prompt-markdown.mjs'
@@ -133,12 +133,12 @@ try {
     'tsdown.config.ts', 'src', 'prompts', 'scripts', 'cordis.patch.yml', 'README.md', 'README.en.md',
     'LICENSE', 'locale', 'icon.svg', '.gitignore', '.gitattributes', '.npmrc',
   ]) {
-    cpSync(join(root, path), join(candidate, path), { recursive: true })
+    cpSync(join(root, path), join(candidate, path), { recursive: true, filter: file => basename(file) !== '.DS_Store' })
   }
   symlinkSync(join(root, 'node_modules'), join(candidate, 'node_modules'), 'dir')
   run(candidate, 'pnpm', ['build:runtime'])
   const expected = files(join(candidate, 'lib')).map(file => 'lib/' + file)
-  assert.deepEqual(files(join(root, 'lib')).map(file => 'lib/' + file), expected, 'rebuild with pnpm build:runtime')
+  assert.deepEqual(files(join(root, 'lib')).filter(file => basename(file) !== '.DS_Store').map(file => 'lib/' + file), expected, 'rebuild with pnpm build:runtime')
   for (const path of expected) {
     assert(readFileSync(join(root, path)).equals(readFileSync(join(candidate, path))), `stale ${path}`)
   }
