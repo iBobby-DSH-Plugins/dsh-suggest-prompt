@@ -1,7 +1,7 @@
 {
   "name": "@studyzy/dsh-suggest-prompt",
   "description": "在 DSH 对话结束后推荐下一条消息，按 Tab 采纳到草稿。",
-  "version": "1.5.2",
+  "version": "1.5.3",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/iBobby-DSH-Plugins/dsh-suggest-prompt.git"
