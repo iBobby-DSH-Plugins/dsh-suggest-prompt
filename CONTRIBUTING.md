@@ -3,7 +3,7 @@
 ## Build and verify
 
 Use Node 24.22.3 (see `.nvmrc`) with the pnpm version in `package.json`.
-The DSH source baseline is [0.4.0-rc.1](https://github.com/deepseek-ai/deepseek-harness/tree/a27af8b2726eccfcbdbffc1c79b5100248bb81bc).
+The DSH source baseline is [0.4.0-rc.2](https://github.com/deepseek-ai/deepseek-harness/tree/29eacede0b60be1d4943f53ab40854d55a207ffd).
 
 ```sh
 pnpm install --frozen-lockfile

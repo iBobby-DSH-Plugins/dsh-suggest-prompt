@@ -6,7 +6,7 @@ Get a suggestion in the empty composer after a completed turn. Press **Tab** to 
 
 ## Compatibility
 
-Verified against DSH 0.4.0-rc.1 through source inspection and automated checks. Desktop testing is pending.
+Verified with DSH 0.4.0-rc.2 through source review, automated checks and isolated Web loading. Desktop testing is pending.
 
 Requires Node.js `^24.22.3 || >=26.13.1`.
 

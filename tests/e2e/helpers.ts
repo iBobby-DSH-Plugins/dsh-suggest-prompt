@@ -54,7 +54,7 @@ export function waitForReadyLine(child: ChildProcess): Promise<string> {
   })
 }
 
-// The installed package entry is a button in the 0.4.0-rc.1 two-pane layout.
+// The installed package entry is a button in the 0.4.0-rc.2 two-pane layout.
 export async function setSuggestionModel(page: Page, provider: string, model: string): Promise<void> {
   const panel = page.getByRole('navigation', { name: '全局面板' })
   await panel.getByRole('button', { name: '插件', exact: true }).click()
